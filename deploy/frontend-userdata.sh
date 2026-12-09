@@ -2,12 +2,12 @@
 # User data de la plantilla de lanzamiento del FRONTEND (capa de presentación).
 # AMI: Amazon Linux 2023. Subredes públicas. Detrás del ALB (regla por defecto /).
 set -euxo pipefail
+export HOME=/root
 
-REPO_URL="https://github.com/EdgarJP006/relatos-papel-spa.git"
-BRANCH="aws-alta-disponibilidad"
+BUCKET="__BUCKET__"   # bucket S3 con relatos-src.tgz (lo rellena crear-infra.sh)
 NODE_VERSION="v22.12.0"
 
-dnf install -y nginx git tar xz
+dnf install -y nginx tar xz
 
 # Node.js (solo para compilar la SPA con Vite)
 curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.xz" \
@@ -15,9 +15,11 @@ curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x
 export PATH="/opt/node-${NODE_VERSION}-linux-x64/bin:$PATH"
 
 # Compilar la SPA
-git clone --depth 1 -b "$BRANCH" "$REPO_URL" /opt/relatos
+mkdir -p /opt/relatos
+aws s3 cp "s3://$BUCKET/relatos-src.tgz" /tmp/relatos-src.tgz
+tar -xzf /tmp/relatos-src.tgz -C /opt/relatos
 cd /opt/relatos
-npm ci
+npm install --no-audit --no-fund
 npm run build
 rm -rf /usr/share/nginx/html/*
 cp -r dist/* /usr/share/nginx/html/

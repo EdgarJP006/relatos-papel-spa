@@ -3,27 +3,30 @@
 # AMI: Amazon Linux 2023. Subredes PRIVADAS (salida a Internet por NAT Gateway).
 # Detrás del ALB con la regla /api/* -> target group del backend (puerto 3000).
 set -euxo pipefail
+export HOME=/root
 
 # >>> Rellenar con los datos de RDS <<<
-DB_HOST="CAMBIAR-endpoint-de-rds.xxxxxx.us-east-1.rds.amazonaws.com"
+DB_HOST="__DB_HOST__"
 DB_USER="admin"
-DB_PASSWORD="CAMBIAR"
+DB_PASSWORD="__DB_PASSWORD__"
 DB_NAME="relatos"
 
-REPO_URL="https://github.com/EdgarJP006/relatos-papel-spa.git"
-BRANCH="aws-alta-disponibilidad"
+BUCKET="__BUCKET__"   # bucket S3 con relatos-src.tgz (lo rellena crear-infra.sh)
 NODE_VERSION="v22.12.0"
 
-dnf install -y git tar xz
+dnf install -y tar xz
 
 curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-linux-x64.tar.xz" \
   | tar -xJ -C /opt
 ln -sf "/opt/node-${NODE_VERSION}-linux-x64/bin/node" /usr/local/bin/node
 ln -sf "/opt/node-${NODE_VERSION}-linux-x64/bin/npm" /usr/local/bin/npm
+export PATH="/opt/node-${NODE_VERSION}-linux-x64/bin:$PATH"
 
-git clone --depth 1 -b "$BRANCH" "$REPO_URL" /opt/relatos
+mkdir -p /opt/relatos
+aws s3 cp "s3://$BUCKET/relatos-src.tgz" /tmp/relatos-src.tgz
+tar -xzf /tmp/relatos-src.tgz -C /opt/relatos
 cd /opt/relatos/backend
-/usr/local/bin/npm ci --omit=dev
+/usr/local/bin/npm install --omit=dev --no-audit --no-fund
 
 useradd --system --no-create-home relatos || true
 
