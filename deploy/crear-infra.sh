@@ -75,8 +75,11 @@ aws s3 cp relatos-src.tgz s3://$BUCKET/relatos-src.tgz
 save BUCKET $BUCKET
 
 echo "== 5. Target groups y ALB"
-[ -n "${TG_FE:-}" ] || save TG_FE $(aws elbv2 create-target-group --name tg-frontend --protocol HTTP --port 80 --vpc-id $VPC --health-check-path /health --healthy-threshold-count 2 --health-check-interval-seconds 15 --query 'TargetGroups[0].TargetGroupArn' --output text)
-[ -n "${TG_BE:-}" ] || save TG_BE $(aws elbv2 create-target-group --name tg-backend --protocol HTTP --port 3000 --vpc-id $VPC --health-check-path /api/health --healthy-threshold-count 2 --health-check-interval-seconds 15 --query 'TargetGroups[0].TargetGroupArn' --output text)
+[ -n "${TG_FE:-}" ] || save TG_FE $(aws elbv2 create-target-group --name tg-frontend --protocol HTTP --port 80 --vpc-id $VPC --health-check-path /health --healthy-threshold-count 2 --unhealthy-threshold-count 2 --health-check-interval-seconds 10 --health-check-timeout-seconds 5 --query 'TargetGroups[0].TargetGroupArn' --output text)
+[ -n "${TG_BE:-}" ] || save TG_BE $(aws elbv2 create-target-group --name tg-backend --protocol HTTP --port 3000 --vpc-id $VPC --health-check-path /api/health --healthy-threshold-count 2 --unhealthy-threshold-count 2 --health-check-interval-seconds 10 --health-check-timeout-seconds 5 --query 'TargetGroups[0].TargetGroupArn' --output text)
+for tg in $TG_FE $TG_BE; do
+  aws elbv2 modify-target-group-attributes --target-group-arn $tg --attributes Key=deregistration_delay.timeout_seconds,Value=30 >/dev/null
+done
 if [ -z "${ALB:-}" ]; then
   save ALB $(aws elbv2 create-load-balancer --name relatos-alb --scheme internet-facing --type application --subnets $PUB1 $PUB2 --security-groups $SG_ALB --query 'LoadBalancers[0].LoadBalancerArn' --output text)
   save LISTENER $(aws elbv2 create-listener --load-balancer-arn $ALB --protocol HTTP --port 80 --default-actions Type=forward,TargetGroupArn=$TG_FE --query 'Listeners[0].ListenerArn' --output text)
