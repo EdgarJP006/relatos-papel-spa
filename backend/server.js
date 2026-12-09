@@ -14,6 +14,9 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'admin',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'relatos',
+  // RDS MySQL 8 usa caching_sha2_password: con TLS no hace falta pedir la clave
+  // pública al servidor. DB_SSL=false solo para pruebas locales sin TLS.
+  ssl: process.env.DB_SSL === 'false' ? undefined : { rejectUnauthorized: false },
   waitForConnections: true,
   connectionLimit: 10,
   connectTimeout: 5000,
