@@ -1,7 +1,8 @@
 import { Link, useLocation } from 'react-router-dom'
-import { books } from '../data/books'
+import { api } from '../api/client'
+import useApi from '../hooks/useApi'
 
-function getBreadcrumbItems(pathname) {
+function getBreadcrumbItems(pathname, books) {
   if (pathname === '/') {
     return []
   }
@@ -18,7 +19,7 @@ function getBreadcrumbItems(pathname) {
   } else if (pathParts[0] === 'checkout') {
     items.push({ label: 'Checkout' })
   } else if (pathParts[0] === 'book') {
-    const currentBook = books.find((book) => book.id === Number(pathParts[1]))
+    const currentBook = (books || []).find((book) => book.id === Number(pathParts[1]))
     items.push({ label: 'Catalogo', to: '/home' })
     items.push({ label: currentBook ? currentBook.title : 'Detalle del libro' })
   } else {
@@ -29,7 +30,8 @@ function getBreadcrumbItems(pathname) {
 
 function Breadcrumbs() {
   const { pathname } = useLocation()
-  const items = getBreadcrumbItems(pathname)
+  const { data: books } = useApi(api.getBooks)
+  const items = getBreadcrumbItems(pathname, books)
 
   if (items.length === 0) {
     return null

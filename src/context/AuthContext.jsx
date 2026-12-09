@@ -1,23 +1,21 @@
 import { createContext, useContext } from 'react'
 import useLocalStorage from '../hooks/useLocalStorage'
-import { users } from '../data/users'
+import { api } from '../api/client'
 
 const AuthContext = createContext()
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useLocalStorage('user', null)
 
-  function login(email, password) {
-    const foundUser = users.find(
-      (item) => item.email === email && item.password === password
-    )
-
-    if (!foundUser) {
+  // Valida las credenciales contra la API (tabla users en RDS)
+  async function login(email, password) {
+    try {
+      const foundUser = await api.login(email, password)
+      setUser(foundUser)
+      return true
+    } catch {
       return false
     }
-
-    setUser(foundUser)
-    return true
   }
 
   function logout() {

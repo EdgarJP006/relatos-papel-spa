@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import useLocalStorage from "../hooks/useLocalStorage";
-import { orders as defaultOrders } from "../data/orders";
+import { useAuth } from "../context/AuthContext";
+import { api } from "../api/client";
 
 function Checkout() {
   const navigate = useNavigate();
@@ -12,17 +12,15 @@ function Checkout() {
   const [direccion, setDireccion] = useState("");
   const [ciudad, setCiudad] = useState("");
 
-  const [storedOrders, setStoredOrders] = useLocalStorage(
-    "orders",
-    defaultOrders,
-  );
+  const { user } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
 
   const [cardName, setCardName] = useState("");
   const [cardNumber, setCardNumber] = useState("");
   const [expiration, setExpiration] = useState("");
   const [cvv, setCvv] = useState("");
 
-  function handlePayment(event) {
+  async function handlePayment(event) {
     event?.preventDefault();
 
     if (cartItems.length === 0) {
@@ -39,34 +37,23 @@ function Checkout() {
       return;
     }
 
-    const currentOrders = Array.isArray(storedOrders) ? storedOrders : [];
-
-    const maxId = currentOrders.reduce((max, order) => {
-      const num = Number(String(order.id).replace(/\D/g, ""));
-      return Number.isFinite(num) ? Math.max(max, num) : max;
-    }, 0);
-
-    const nextId = `PED-${String(maxId + 1).padStart(3, "0")}`;
-    const today = new Date().toISOString().slice(0, 10);
-
-    const newOrder = {
-      id: nextId,
-      date: today,
-      total,
-      status: "Procesado",
-      customer: {
-        nombre: trimmedNombre,
-        direccion: trimmedDireccion,
-        ciudad: trimmedCiudad,
-      },
-    };
-
-    setStoredOrders((curr) => {
-      const safe = Array.isArray(curr) ? curr : [];
-      return [newOrder, ...safe];
-    });
-
-    window.alert(`Pedido ${nextId} realizado correctamente.`);
+    setSubmitting(true);
+    try {
+      const order = await api.createOrder({
+        userId: user.id,
+        items: cartItems.map((item) => ({ id: item.id, quantity: item.quantity || 1 })),
+        customer: {
+          nombre: trimmedNombre,
+          direccion: trimmedDireccion,
+          ciudad: trimmedCiudad,
+        },
+      });
+      window.alert(`Pedido ${order.id} realizado correctamente.`);
+    } catch (error) {
+      window.alert(`No se pudo registrar el pedido: ${error.message}`);
+      setSubmitting(false);
+      return;
+    }
 
     clearCart();
     navigate("/home");
@@ -165,6 +152,7 @@ function Checkout() {
             <button
               type="submit"
               disabled={
+                submitting ||
                 !nombre.trim() ||
                 !direccion.trim() ||
                 !ciudad.trim() ||

@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { books } from '../data/books'
+import { api } from '../api/client'
+import useApi from '../hooks/useApi'
+import Loader from '../components/Loader'
 import BookCard from '../components/BookCard'
 import SearchBar from '../components/SearchBar'
 import Cart from '../components/Cart'
@@ -10,8 +12,9 @@ function Home() {
   const [currentPage, setCurrentPage] = useState(1)
 
   const booksPerPage = 6
+  const { data: books, loading, error } = useApi(api.getBooks)
 
-  const filteredBooks = useBookSearch(books,searchTerm)
+  const filteredBooks = useBookSearch(books || [], searchTerm)
 
   const indexOfLastBook = currentPage * booksPerPage
   const indexOfFirstBook = indexOfLastBook - booksPerPage
@@ -37,6 +40,16 @@ function Home() {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1)
     }
+  }
+
+  if (loading) return <main><Loader /></main>
+  if (error) {
+    return (
+      <main>
+        <h1> Catálogo de libros </h1>
+        <p className="empty">No se pudo cargar el catálogo: {error.message}</p>
+      </main>
+    )
   }
 
   return (

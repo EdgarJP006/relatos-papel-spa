@@ -1,15 +1,16 @@
 import { useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../context/AuthContext'
-import useLocalStorage from '../hooks/useLocalStorage'
-import { orders as defaultOrders } from '../data/orders'
+import { api } from '../api/client'
+import useApi from '../hooks/useApi'
 
 function Profile() {
   const navigate = useNavigate()
 
   const { user, logout } = useAuth()
 
-  const [orders] = useLocalStorage('orders', defaultOrders)
+  const { data, loading, error } = useApi(() => api.getOrders(user.id), [user.id])
+  const orders = data || []
 
   function handleLogout() {
     logout()
@@ -48,6 +49,9 @@ function Profile() {
         <section className="orders-card">
           <h2>Últimos pedidos</h2>
           <div className="orders-list">
+            {loading && <p>Cargando pedidos...</p>}
+            {error && <p>No se pudieron cargar los pedidos.</p>}
+            {!loading && !error && orders.length === 0 && <p>Aún no tienes pedidos.</p>}
             {orders.slice(0, 5).map((order) => (
               <div key={order.id} className="order-item">
                 <div>

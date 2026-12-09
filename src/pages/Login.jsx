@@ -11,10 +11,10 @@ function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    const success = login(email, password);
+    const success = await login(email, password);
 
     if (!success) {
       setError("Credenciales incorrectas");

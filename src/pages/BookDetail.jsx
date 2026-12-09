@@ -1,6 +1,8 @@
 import { useParams, Link } from 'react-router-dom'
 
-import { books } from '../data/books'
+import { api } from '../api/client'
+import useApi from '../hooks/useApi'
+import Loader from '../components/Loader'
 import { useCart } from '../context/CartContext'
 import Cart from '../components/Cart'
 
@@ -8,7 +10,9 @@ function BookDetail() {
   const { id } = useParams()
   const { addToCart } = useCart()
 
-  const book = books.find((item) => item.id === Number(id))
+  const { data: book, loading } = useApi(() => api.getBook(id), [id])
+
+  if (loading) return <main><Loader /></main>
 
   if (!book) {
     return (
