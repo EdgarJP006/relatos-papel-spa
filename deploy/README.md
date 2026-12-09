@@ -17,10 +17,10 @@ RDS MySQL Multi-AZ (primaria + standby) → subredes privadas A y B
 | Recurso | Nombre | Detalle |
 |---|---|---|
 | VPC | relatos-vpc | 10.0.0.0/16, 2 AZ, 2 subredes públicas, 2 privadas, 1 NAT Gateway |
-| SG | sg-alb | entrada 80 desde 0.0.0.0/0 |
-| SG | sg-frontend | entrada 80 solo desde sg-alb |
-| SG | sg-backend | entrada 3000 solo desde sg-alb |
-| SG | sg-rds | entrada 3306 solo desde sg-backend |
+| SG | relatos-sg-alb | entrada 80 desde 0.0.0.0/0 |
+| SG | relatos-sg-frontend | entrada 80 solo desde sg-alb |
+| SG | relatos-sg-backend | entrada 3000 solo desde sg-alb |
+| SG | relatos-sg-rds | entrada 3306 solo desde sg-backend |
 | RDS | relatos-db | MySQL 8, db.t3.micro, **Multi-AZ**, BD inicial `relatos`, subredes privadas |
 | Launch template | lt-frontend | AL2023, t3.micro, sg-frontend, IP pública, user data `frontend-userdata.sh`, perfil LabInstanceProfile |
 | Launch template | lt-backend | AL2023, t3.micro, sg-backend, user data `backend-userdata.sh` (con el endpoint de RDS) |

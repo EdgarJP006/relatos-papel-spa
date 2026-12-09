@@ -41,19 +41,19 @@ fi
 echo "== 2. Grupos de seguridad"
 mksg() { aws ec2 create-security-group --vpc-id $VPC --group-name $1 --description "$2" --tag-specifications "$(tag security-group $1)" --query GroupId --output text; }
 if [ -z "${SG_ALB:-}" ]; then
-  save SG_ALB $(mksg sg-alb "ALB publico: HTTP desde Internet")
+  save SG_ALB $(mksg relatos-sg-alb "ALB publico: HTTP desde Internet")
   aws ec2 authorize-security-group-ingress --group-id $SG_ALB --protocol tcp --port 80 --cidr 0.0.0.0/0 >/dev/null
 fi
 if [ -z "${SG_FE:-}" ]; then
-  save SG_FE $(mksg sg-frontend "Frontend: HTTP solo desde el ALB")
+  save SG_FE $(mksg relatos-sg-frontend "Frontend: HTTP solo desde el ALB")
   aws ec2 authorize-security-group-ingress --group-id $SG_FE --protocol tcp --port 80 --source-group $SG_ALB >/dev/null
 fi
 if [ -z "${SG_BE:-}" ]; then
-  save SG_BE $(mksg sg-backend "Backend API: 3000 solo desde el ALB")
+  save SG_BE $(mksg relatos-sg-backend "Backend API: 3000 solo desde el ALB")
   aws ec2 authorize-security-group-ingress --group-id $SG_BE --protocol tcp --port 3000 --source-group $SG_ALB >/dev/null
 fi
 if [ -z "${SG_DB:-}" ]; then
-  save SG_DB $(mksg sg-rds "RDS MySQL: 3306 solo desde el backend")
+  save SG_DB $(mksg relatos-sg-rds "RDS MySQL: 3306 solo desde el backend")
   aws ec2 authorize-security-group-ingress --group-id $SG_DB --protocol tcp --port 3306 --source-group $SG_BE >/dev/null
 fi
 
